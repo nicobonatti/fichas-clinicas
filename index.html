@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clínica Kinesiológica</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f0f0f4;
+    --surface: #ffffff;
+    --surface2: #f6f6f9;
+    --surface3: #ededf1;
+    --text: #18181c;
+    --text2: #5f5f6e;
+    --text3: #9898a8;
+    --border: rgba(0,0,0,0.09);
+    --border2: rgba(0,0,0,0.16);
+    --blue: #378ADD;
+    --blue-light: #E6F1FB;
+    --blue-dark: #185FA5;
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --green-dark: #0F6E56;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --amber: #EF9F27;
+    --r: 8px;
+    --rl: 12px;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── SCREENS ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── LOGIN ── */
+  #screen-login {
+    min-height: 100vh; display: none;
+    align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #1a2a4a 0%, #0d1a33 100%);
+  }
+  #screen-login.active { display: flex; }
+  .login-box {
+    background: var(--surface); border-radius: 16px;
+    padding: 2.5rem; width: 100%; max-width: 380px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .login-logo { text-align: center; margin-bottom: 2rem; }
+  .login-logo .icon {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: var(--blue-light); display: inline-flex;
+    align-items: center; justify-content: center;
+    font-size: 26px; margin-bottom: 12px;
+  }
+  .login-logo h1 { font-size: 20px; font-weight: 500; }
+  .login-logo p { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .login-field { margin-bottom: 14px; }
+  .login-field label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 5px; }
+  .login-field input, .login-field select {
+    width: 100%; padding: 9px 12px; font-size: 14px;
+    border: 0.5px solid var(--border2); border-radius: var(--r);
+    font-family: var(--font); outline: none; transition: border-color 0.15s;
+    background: var(--surface2); color: var(--text);
+  }
+  .login-field input:focus, .login-field select:focus { border-color: var(--blue); }
+  .btn-primary {
+    width: 100%; padding: 10px; font-size: 14px; font-weight: 500;
+    background: var(--blue); color: white; border: none;
+    border-radius: var(--r); cursor: pointer; font-family: var(--font);
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .login-error { font-size: 12px; color: var(--red); margin-top: 8px; text-align: center; }
+
+  /* ── APP SHELL ── */
+  #screen-app { display: none; flex-direction: column; min-height: 100vh; }
+  #screen-app.active { display: flex; }
+  .topbar {
+    background: var(--surface); border-bottom: 0.5px solid var(--border);
+    padding: 0 1.5rem; height: 56px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar-logo { font-size: 15px; font-weight: 500; }
+  .topbar-sub { font-size: 12px; color: var(--text3); }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 0.5px solid var(--border);
+    border-radius: 20px; padding: 4px 12px 4px 6px; font-size: 13px;
+  }
+  .user-avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--blue-light); color: var(--blue-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 500;
+  }
+  .btn-logout {
+    font-size: 12px; color: var(--text2); background: none;
+    border: 0.5px solid var(--border2); border-radius: var(--r);
+    padding: 5px 10px; cursor: pointer; font-family: var(--font);
+    transition: background 0.12s;
+  }
+  .btn-logout:hover { background: var(--red-light); color: var(--red); border-color: var(--red); }
+
+  .app-content { flex: 1; padding: 1.5rem; max-width: 1000px; margin: 0 auto; width: 100%; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; background: var(--surface2); padding: 4px; border-radius: var(--r); border: 0.5px solid var(--border); width: fit-content; }
+  .tab {
+    padding: 6px 16px; font-size: 13px; border-radius: 6px;
+    cursor: pointer; border: none; background: transparent;
+    color: var(--text2); font-family: var(--font); transition: all 0.15s;
+  }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+  /* ── PANEL ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── PACIENTES LIST ── */
+  .list-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .list-header h2 { font-size: 17px; font-weight: 500; }
+  .search-bar {
+    display: flex; gap: 8px; margin-bottom: 1rem;
+  }
+  .search-bar input {
+    flex: 1; padding: 8px 12px; font-size: 13px;
+    border: 0.5px solid var(--border2); border-radius: var(--r);
+    font-family: var(--font); outline: none; background: var(--surface);
+    transition: border-color 0.15s;
+  }
+  .search-bar input:focus { border-color: var(--blue); }
+  .btn-new {
+    padding: 8px 16px; font-size: 13px; font-weight: 500;
+    background: var(--blue); color: white; border: none;
+    border-radius: var(--r); cursor: pointer; font-family: var(--font);
+    white-space: nowrap; transition: opacity 0.15s;
+  }
+  .btn-new:hover { opacity: 0.88; }
+
+  .paciente-card {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: var(--rl); padding: 1rem 1.25rem;
+    margin-bottom: 8px; cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .paciente-card:hover { border-color: var(--blue); box-shadow: 0 2px 12px rgba(55,138,221,0.1); }
+  .pac-avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--blue-light); color: var(--blue-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 500; flex-shrink: 0;
+  }
+  .pac-info { flex: 1; }
+  .pac-name { font-size: 14px; font-weight: 500; }
+  .pac-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .pac-kine { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .pac-arrow { color: var(--text3); font-size: 18px; }
+  .empty-state { text-align: center; padding: 3rem; color: var(--text3); font-size: 14px; }
+
+  /* ── FICHA ── */
+  .ficha-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+  .btn-back {
+    padding: 6px 12px; font-size: 13px; background: var(--surface);
+    border: 0.5px solid var(--border2); border-radius: var(--r);
+    cursor: pointer; font-family: var(--font); transition: background 0.12s;
+  }
+  .btn-back:hover { background: var(--surface2); }
+  .ficha-title { font-size: 18px; font-weight: 500; flex: 1; }
+
+  .card {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: var(--rl); padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-size: 10px; font-weight: 500; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--text2);
+    margin-bottom: 14px; padding-bottom: 7px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .kine-banner {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--blue-light);
+    border-radius: var(--r); padding: 10px 14px; margin-bottom: 1rem;
+  }
+  .kine-banner-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--blue-dark); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500;
+  }
+  .kine-banner-info .name { font-size: 14px; font-weight: 500; color: var(--blue-dark); }
+  .kine-banner-info .mat { font-size: 12px; color: var(--blue); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .mb-12 { margin-bottom: 12px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--text2); }
+  .field input, .field select, .field textarea {
+    background: var(--surface2); border: 0.5px solid var(--border);
+    border-radius: var(--r); padding: 7px 10px; font-size: 13px;
+    color: var(--text); font-family: var(--font); outline: none;
+    transition: border-color 0.15s; resize: vertical;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--border2); }
+  .field textarea { min-height: 58px; line-height: 1.5; }
+
+  .radio-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+  .radio-opt { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); cursor: pointer; }
+  .radio-opt input { accent-color: var(--blue); width: 13px; height: 13px; }
+
+  .checkgroup { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .chk { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); cursor: pointer; }
+  .chk input { accent-color: var(--blue); width: 13px; height: 13px; }
+
+  .dolor-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .dolor-label { font-size: 11px; color: var(--text3); white-space: nowrap; }
+  .dolor-bar { flex: 1; accent-color: var(--blue); }
+  .dolor-val { font-size: 14px; font-weight: 500; min-width: 20px; text-align: center; }
+
+  .evol-card {
+    background: var(--surface2); border: 0.5px solid var(--border);
+    border-radius: var(--r); padding: 1rem 1.1rem; margin-bottom: 10px;
+  }
+  .evol-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .evol-num { font-size: 13px; font-weight: 500; }
+  .evol-date {
+    font-size: 12px; padding: 4px 8px;
+    border: 0.5px solid var(--border); border-radius: var(--r);
+    background: var(--surface); color: var(--text2);
+    font-family: var(--font); outline: none;
+  }
+  .evol-card .field input, .evol-card .field textarea { background: var(--surface); }
+
+  .btn-add {
+    border: 0.5px solid var(--border2); background: var(--surface);
+    color: var(--text); border-radius: var(--r); padding: 8px 16px;
+    font-size: 13px; cursor: pointer; font-family: var(--font);
+    transition: background 0.12s;
+  }
+  .btn-add:hover { background: var(--surface2); }
+  .btn-remove {
+    font-size: 12px; color: var(--text3); cursor: pointer;
+    background: none; border: none; font-family: var(--font);
+    padding: 2px 8px; border-radius: var(--r); transition: all 0.12s;
+  }
+  .btn-remove:hover { background: var(--red-light); color: var(--red); }
+
+  .ficha-actions {
+    display: flex; gap: 10px; justify-content: flex-end;
+    padding-top: 1rem; margin-top: 0.5rem;
+  }
+  .btn-save {
+    padding: 9px 24px; font-size: 14px; font-weight: 500;
+    background: var(--green); color: white; border: none;
+    border-radius: var(--r); cursor: pointer; font-family: var(--font);
+    transition: opacity 0.15s;
+  }
+  .btn-save:hover { opacity: 0.88; }
+  .btn-cancel {
+    padding: 9px 18px; font-size: 13px; background: var(--surface);
+    border: 0.5px solid var(--border2); border-radius: var(--r);
+    cursor: pointer; font-family: var(--font); transition: background 0.12s;
+  }
+  .btn-cancel:hover { background: var(--surface2); }
+
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    background: #18181c; color: white; padding: 10px 18px;
+    border-radius: var(--r); font-size: 13px; z-index: 999;
+    opacity: 0; transform: translateY(8px);
+    transition: all 0.25s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: var(--green-dark); }
+  .toast.error { background: var(--red); }
+
+  .loading {
+    text-align: center; padding: 3rem;
+    color: var(--text3); font-size: 14px;
+  }
+  .spinner {
+    width: 24px; height: 24px; border: 2px solid var(--border2);
+    border-top-color: var(--blue); border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block; margin-bottom: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .badge {
+    font-size: 11px; font-weight: 500; padding: 2px 10px;
+    border-radius: 20px; display: inline-block;
+  }
+  .badge-blue { background: var(--blue-light); color: var(--blue-dark); }
+  .badge-green { background: var(--green-light); color: var(--green-dark); }
+
+  @media (max-width: 600px) {
+    .app-content { padding: 1rem; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .topbar { padding: 0 1rem; }
+    .topbar-sub { display: none; }
+    .tabs { width: 100%; }
+    .tab { flex: 1; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="screen-login" class="screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="icon">🦴</div>
+      <h1>Clínica Kinesiológica</h1>
+      <p>Sistema de fichas de pacientes</p>
+    </div>
+    <div class="login-field">
+      <label>Kinesiólogo/a</label>
+      <select id="login-kine">
+        <option value="">— Seleccioná tu nombre —</option>
+      </select>
+    </div>
+    <div class="login-field">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="••••••" onkeydown="if(event.key==='Enter') doLogin()">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Ingresar</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="screen-app" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span style="font-size:20px">🦴</span>
+      <div>
+        <div class="topbar-logo">Clínica Kinesiológica</div>
+        <div class="topbar-sub">Sistema de fichas</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar">KN</div>
+        <span id="user-name" style="font-size:13px"></span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+
+  <div class="app-content">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('pacientes')">Pacientes</button>
+      <button class="tab" onclick="showTab('nueva')">+ Nueva ficha</button>
+    </div>
+
+    <!-- PANEL PACIENTES -->
+    <div id="panel-pacientes" class="panel active">
+      <div class="list-header">
+        <h2>Fichas de pacientes</h2>
+        <span class="badge badge-blue" id="total-badge">0 fichas</span>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="search-input" placeholder="Buscar por nombre del paciente..." oninput="filtrarPacientes()">
+        <button class="btn-new" onclick="showTab('nueva')">+ Nueva ficha</button>
+      </div>
+      <div id="pacientes-list"><div class="loading"><div class="spinner"></div><br>Cargando fichas...</div></div>
+    </div>
+
+    <!-- PANEL VER FICHA -->
+    <div id="panel-ver" class="panel">
+      <div class="ficha-header">
+        <button class="btn-back" onclick="showTab('pacientes')">← Volver</button>
+        <div class="ficha-title" id="ver-titulo">Ficha del paciente</div>
+        <button class="btn-new" onclick="editarFichaActual()" style="font-size:12px;padding:6px 14px">Editar ficha</button>
+      </div>
+      <div id="ver-contenido"></div>
+    </div>
+
+    <!-- PANEL NUEVA / EDITAR FICHA -->
+    <div id="panel-nueva" class="panel">
+      <div class="ficha-header">
+        <button class="btn-back" onclick="cancelarFicha()">← Cancelar</button>
+        <div class="ficha-title" id="form-titulo">Nueva ficha</div>
+      </div>
+
+      <!-- KINE A CARGO -->
+      <div class="kine-banner" id="kine-banner-display">
+        <div class="kine-banner-avatar" id="form-kine-avatar">KN</div>
+        <div class="kine-banner-info">
+          <div class="name" id="form-kine-name">—</div>
+          <div class="mat" id="form-kine-mat">—</div>
+        </div>
+      </div>
+
+      <!-- DATOS DEL PACIENTE -->
+      <div class="card">
+        <div class="section-title">Datos del paciente</div>
+        <div class="grid-2 mb-12">
+          <div class="field"><label>Nombre completo *</label><input type="text" id="f-nombre" placeholder="Apellido, Nombre"></div>
+          <div class="grid-3" style="gap:8px">
+            <div class="field"><label>Fecha de nac.</label><input type="date" id="f-fnac"></div>
+            <div class="field"><label>Edad</label><input type="number" id="f-edad" placeholder="—" min="0" max="120"></div>
+            <div class="field"><label>Sexo</label>
+              <select id="f-sexo">
+                <option value="">—</option><option>Femenino</option><option>Masculino</option><option>Otro</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="grid-3 mb-12">
+          <div class="field"><label>Teléfono</label><input type="text" id="f-tel" placeholder="+54 ..."></div>
+          <div class="field"><label>Obra social / mutual</label><input type="text" id="f-os" placeholder="—"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Médico derivante</label><input type="text" id="f-medico" placeholder="Nombre del profesional"></div>
+          <div class="field"><label>Ocupación</label><input type="text" id="f-ocup" placeholder="Profesión / actividad"></div>
+        </div>
+      </div>
+
+      <!-- ANTECEDENTES -->
+      <div class="card">
+        <div class="section-title">Antecedentes</div>
+        <div class="grid-2 mb-12">
+          <div class="field"><label>Antecedentes médicos / quirúrgicos</label><textarea id="f-antec" placeholder="Cirugías, fracturas, hospitalizaciones..."></textarea></div>
+          <div class="field"><label>Medicación actual</label><textarea id="f-medic" placeholder="Nombre del medicamento y dosis..."></textarea></div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Actividad física</label>
+            <div class="radio-group">
+              <label class="radio-opt"><input type="radio" name="f-act" value="Sedentario"> Sedentario</label>
+              <label class="radio-opt"><input type="radio" name="f-act" value="Leve"> Leve</label>
+              <label class="radio-opt"><input type="radio" name="f-act" value="Moderada"> Moderada</label>
+              <label class="radio-opt"><input type="radio" name="f-act" value="Intensa"> Intensa</label>
+            </div>
+          </div>
+          <div class="field">
+            <label>Patologías de base</label>
+            <div class="checkgroup">
+              <label class="chk"><input type="checkbox" name="f-pat" value="HTA"> HTA</label>
+              <label class="chk"><input type="checkbox" name="f-pat" value="DBT"> DBT</label>
+              <label class="chk"><input type="checkbox" name="f-pat" value="Cardíaca"> Cardíaca</label>
+              <label class="chk"><input type="checkbox" name="f-pat" value="Respiratoria"> Respiratoria</label>
+              <label class="chk"><input type="checkbox" name="f-pat" value="Neurológica"> Neurológica</label>
+              <label class="chk"><input type="checkbox" name="f-pat" value="Oncológica"> Oncológica</label>
+            </div>
+          </div>
+          <div class="field"><label>Alergias / contraindicaciones</label><input type="text" id="f-alergia" placeholder="Ej: alergia al látex..."></div>
+        </div>
+      </div>
+
+      <!-- DIAGNÓSTICO -->
+      <div class="card">
+        <div class="section-title">Diagnóstico</div>
+        <div class="grid-2 mb-12">
+          <div class="field"><label>Diagnóstico médico</label><input type="text" id="f-dx-med" placeholder="Ej: esguince de tobillo grado II..."></div>
+          <div class="field"><label>Diagnóstico kinesiológico</label><input type="text" id="f-dx-kine" placeholder="Ej: restricción de movilidad articular..."></div>
+        </div>
+        <div class="grid-3 mb-12">
+          <div class="field"><label>Región afectada</label>
+            <select id="f-region">
+              <option value="">— Seleccionar —</option>
+              <option>Columna cervical</option><option>Columna dorsal</option><option>Columna lumbar</option>
+              <option>Hombro D / I</option><option>Codo D / I</option><option>Muñeca / mano D / I</option>
+              <option>Cadera D / I</option><option>Rodilla D / I</option><option>Tobillo / pie D / I</option>
+              <option>Miembro superior</option><option>Miembro inferior</option>
+              <option>Tórax / respiratorio</option><option>Neurológico</option><option>Otro</option>
+            </select>
+          </div>
+          <div class="field"><label>Tiempo de evolución</label>
+            <div class="radio-group">
+              <label class="radio-opt"><input type="radio" name="f-evol" value="Agudo"> Agudo</label>
+              <label class="radio-opt"><input type="radio" name="f-evol" value="Subagudo"> Subagudo</label>
+              <label class="radio-opt"><input type="radio" name="f-evol" value="Crónico"> Crónico</label>
+            </div>
+          </div>
+          <div class="field"><label>Intensidad del dolor (EVA)</label>
+            <div class="dolor-row">
+              <span class="dolor-label">0</span>
+              <input type="range" class="dolor-bar" id="f-eva" min="0" max="10" value="5" oninput="document.getElementById('f-eva-val').textContent=this.value">
+              <span class="dolor-label">10</span>
+              <span class="dolor-val" id="f-eva-val">5</span>
+            </div>
+          </div>
+        </div>
+        <div class="field"><label>Objetivos del tratamiento</label><textarea id="f-objetivos" placeholder="Ej: reducir dolor, recuperar rango articular..."></textarea></div>
+      </div>
+
+      <!-- TRATAMIENTO -->
+      <div class="card">
+        <div class="section-title">Tratamiento</div>
+        <div class="grid-2 mb-12">
+          <div class="field">
+            <label>Técnicas / modalidades aplicadas</label>
+            <div class="checkgroup">
+              <label class="chk"><input type="checkbox" name="f-tec" value="Kinesioterapia activa"> Kinesioterapia activa</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Kinesioterapia pasiva"> Kinesioterapia pasiva</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Electroterapia"> Electroterapia</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Ultrasonido"> Ultrasonido</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Termoterapia"> Termoterapia</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Crioterapia"> Crioterapia</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Masoterapia"> Masoterapia</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Vendaje neuromuscular"> Vendaje neuromuscular</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Ejercicio terapéutico"> Ejercicio terapéutico</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Terapia manual"> Terapia manual</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Ventosas"> Ventosas</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Punción seca"> Punción seca</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Magnetoterapia"> Magnetoterapia</label>
+              <label class="chk"><input type="checkbox" name="f-tec" value="Drenaje linfático"> Drenaje linfático</label>
+            </div>
+          </div>
+          <div>
+            <div class="field mb-12"><label>Frecuencia de sesiones</label>
+              <div class="radio-group">
+                <label class="radio-opt"><input type="radio" name="f-frec" value="1 x semana"> 1 x semana</label>
+                <label class="radio-opt"><input type="radio" name="f-frec" value="2 x semana"> 2 x semana</label>
+                <label class="radio-opt"><input type="radio" name="f-frec" value="3 x semana"> 3 x semana</label>
+                <label class="radio-opt"><input type="radio" name="f-frec" value="Diaria"> Diaria</label>
+              </div>
+            </div>
+            <div class="field mb-12"><label>Cantidad de sesiones estimadas</label><input type="number" id="f-cant-ses" placeholder="Ej: 12" min="1"></div>
+            <div class="field"><label>Ejercicios / indicaciones domiciliarias</label><textarea id="f-dom" placeholder="Ej: elongaciones, fortalecimiento..."></textarea></div>
+          </div>
+        </div>
+        <div class="field"><label>Observaciones del tratamiento</label><textarea id="f-obs-trat" placeholder="Precauciones, adaptaciones, equipamiento..."></textarea></div>
+      </div>
+
+      <!-- EVOLUCIÓN -->
+      <div class="card">
+        <div class="section-title">Evolución (cada 10 sesiones)</div>
+        <div id="evoluciones-form"></div>
+        <button class="btn-add" onclick="agregarEvolucion()">+ Agregar control cada 10 sesiones</button>
+      </div>
+
+      <div class="ficha-actions">
+        <button class="btn-cancel" onclick="cancelarFicha()">Cancelar</button>
+        <button class="btn-save" onclick="guardarFicha()">Guardar ficha</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCkl1bKbBHoZfLPnfV6TE9Tj6ptUvBex1M",
+  authDomain: "kinesiologia-clinica-fk.firebaseapp.com",
+  projectId: "kinesiologia-clinica-fk",
+  storageBucket: "kinesiologia-clinica-fk.firebasestorage.app",
+  messagingSenderId: "87580578812",
+  appId: "1:87580578812:web:ca7c4d608bc12440635879"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ── KINESIÓLOGOS ──
+const KINES = [
+  { nombre: "Administrador", pass: "admin123", mat: "Admin", esp: "General" },
+  { nombre: "Nicolas Bonatti", pass: "392", mat: "Mat. 392", esp: "General" },
+  { nombre: "Esteban Lopez", pass: "593", mat: "Mat. 593", esp: "General" },
+  { nombre: "Jose Morcillo", pass: "393", mat: "Mat. 393", esp: "General" },
+  { nombre: "Gabriel Torres", pass: "kine", mat: "Mat. 111", esp: "General" },
+  { nombre: "Gonzalo Mercado", pass: "kine", mat: "Mat. 222", esp: "General" },
+];
+
+let currentUser = null;
+let fichas = [];
+let editingId = null;
+let evolCount = 0;
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  const sel = document.getElementById('login-kine');
+  KINES.forEach(k => {
+    const o = document.createElement('option');
+    o.value = k.nombre; o.textContent = k.nombre;
+    sel.appendChild(o);
+  });
+  showScreen('login');
+});
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+}
+
+// ── LOGIN ──
+window.doLogin = function() {
+  const nombre = document.getElementById('login-kine').value;
+  const pass = document.getElementById('login-pass').value;
+  const kine = KINES.find(k => k.nombre === nombre && k.pass === pass);
+  if (!kine) {
+    document.getElementById('login-error').textContent = 'Nombre o contraseña incorrectos.';
+    return;
+  }
+  currentUser = kine;
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('login-pass').value = '';
+  const ini = nombre.trim().split(/\s+/).map(p => p[0]).join('').substring(0, 2).toUpperCase();
+  document.getElementById('user-avatar').textContent = ini;
+  document.getElementById('user-name').textContent = nombre;
+  showScreen('app');
+  showTab('pacientes');
+  cargarFichas();
+};
+
+window.doLogout = function() {
+  currentUser = null;
+  showScreen('login');
+};
+
+// ── TABS ──
+window.showTab = function(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['pacientes','nueva'][i] === tab || (tab === 'ver' && i === 0) || (tab === 'editar' && i === 1));
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  if (tab === 'pacientes') {
+    document.getElementById('panel-pacientes').classList.add('active');
+    document.querySelectorAll('.tab')[0].classList.add('active');
+    document.querySelectorAll('.tab')[1].classList.remove('active');
+  } else if (tab === 'nueva') {
+    editingId = null;
+    evolCount = 0;
+    document.getElementById('form-titulo').textContent = 'Nueva ficha';
+    document.getElementById('panel-nueva').classList.add('active');
+    document.querySelectorAll('.tab')[1].classList.add('active');
+    document.querySelectorAll('.tab')[0].classList.remove('active');
+    limpiarFormulario();
+    document.getElementById('evoluciones-form').innerHTML = '';
+    agregarEvolucion();
+    // Mostrar kine actual en banner
+    document.getElementById('form-kine-name').textContent = currentUser.nombre;
+    document.getElementById('form-kine-mat').textContent = currentUser.mat + ' — ' + currentUser.esp;
+    const ini = currentUser.nombre.trim().split(/\s+/).map(p => p[0]).join('').substring(0, 2).toUpperCase();
+    document.getElementById('form-kine-avatar').textContent = ini;
+  } else if (tab === 'ver') {
+    document.getElementById('panel-ver').classList.add('active');
+    document.querySelectorAll('.tab')[0].classList.add('active');
+    document.querySelectorAll('.tab')[1].classList.remove('active');
+  }
+};
+
+// ── FIRESTORE ──
+async function cargarFichas() {
+  document.getElementById('pacientes-list').innerHTML = '<div class="loading"><div class="spinner"></div><br>Cargando fichas...</div>';
+  try {
+    const q = query(collection(db, 'fichas'), orderBy('fechaCreacion', 'desc'));
+    const snap = await getDocs(q);
+    fichas = [];
+    snap.forEach(d => fichas.push({ id: d.id, ...d.data() }));
+    renderLista(fichas);
+  } catch(e) {
+    document.getElementById('pacientes-list').innerHTML = '<div class="empty-state">Error al cargar. Verificá la conexión.</div>';
+  }
+}
+
+function renderLista(lista) {
+  const cont = document.getElementById('pacientes-list');
+  document.getElementById('total-badge').textContent = lista.length + ' ficha' + (lista.length !== 1 ? 's' : '');
+  if (!lista.length) {
+    cont.innerHTML = '<div class="empty-state">No hay fichas todavía. ¡Cargá la primera!</div>';
+    return;
+  }
+  cont.innerHTML = lista.map(f => {
+    const ini = (f.nombre || '?').trim().split(/\s+/).map(p => p[0]).join('').substring(0, 2).toUpperCase();
+    const fecha = f.fechaCreacion ? new Date(f.fechaCreacion).toLocaleDateString('es-AR') : '—';
+    return `<div class="paciente-card" onclick="verFicha('${f.id}')">
+      <div class="pac-avatar">${ini}</div>
+      <div class="pac-info">
+        <div class="pac-name">${f.nombre || 'Sin nombre'}</div>
+        <div class="pac-meta">${f.region || 'Sin región'} · ${f.dxMed || 'Sin diagnóstico'}</div>
+        <div class="pac-kine">Atendido por: ${f.kineNombre || '—'} · ${fecha}</div>
+      </div>
+      <div class="pac-arrow">›</div>
+    </div>`;
+  }).join('');
+}
+
+window.filtrarPacientes = function() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtradas = fichas.filter(f => (f.nombre || '').toLowerCase().includes(q));
+  renderLista(filtradas);
+};
+
+// ── VER FICHA ──
+window.verFicha = function(id) {
+  const f = fichas.find(x => x.id === id);
+  if (!f) return;
+  window._fichaActual = f;
+  document.getElementById('ver-titulo').textContent = f.nombre || 'Ficha del paciente';
+  const ini = (f.nombre || '?').trim().split(/\s+/).map(p => p[0]).join('').substring(0, 2).toUpperCase();
+  let html = `
+    <div class="kine-banner">
+      <div class="kine-banner-avatar">${(f.kineNombre||'KN').trim().split(/\s+/).map(p=>p[0]).join('').substring(0,2).toUpperCase()}</div>
+      <div class="kine-banner-info">
+        <div class="name">${f.kineNombre||'—'}</div>
+        <div class="mat">${f.kineMat||''} ${f.kineEsp ? '— '+f.kineEsp : ''}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Datos del paciente</div>
+      <div class="grid-3">
+        ${campo('Nombre',f.nombre)} ${campo('Fecha nac.',f.fnac)} ${campo('Edad',f.edad)}
+        ${campo('Sexo',f.sexo)} ${campo('Teléfono',f.tel)} ${campo('Obra social',f.os)}
+        ${campo('Médico derivante',f.medico)} ${campo('Ocupación',f.ocup)}
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Antecedentes</div>
+      <div class="grid-2">
+        ${campo('Antecedentes',f.antec)} ${campo('Medicación',f.medic)}
+        ${campo('Actividad física',f.actividad)} ${campo('Patologías',Array.isArray(f.patologias)?f.patologias.join(', '):f.patologias)}
+        ${campo('Alergias',f.alergia)}
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Diagnóstico</div>
+      <div class="grid-3">
+        ${campo('Dx médico',f.dxMed)} ${campo('Dx kinesiológico',f.dxKine)} ${campo('Región',f.region)}
+        ${campo('Tiempo evolución',f.evolucion)} ${campo('EVA',f.eva+'/10')} ${campo('Objetivos',f.objetivos)}
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title">Tratamiento</div>
+      <div class="grid-2">
+        ${campo('Técnicas',Array.isArray(f.tecnicas)?f.tecnicas.join(', '):f.tecnicas)}
+        ${campo('Frecuencia',f.frecuencia)}
+        ${campo('Sesiones estimadas',f.cantSes)} ${campo('Indicaciones domiciliarias',f.dom)}
+        ${campo('Observaciones',f.obsTrat)}
+      </div>
+    </div>`;
+
+  if (f.evoluciones && f.evoluciones.length) {
+    html += `<div class="card"><div class="section-title">Evolución</div>`;
+    f.evoluciones.forEach((ev, i) => {
+      const d = (i)*10+1, h = (i+1)*10;
+      html += `<div class="evol-card">
+        <div class="evol-header"><span class="evol-num">Control sesiones ${d}–${h}</span><span style="font-size:12px;color:var(--text3)">${ev.fecha||''}</span></div>
+        <div class="grid-2">
+          ${campo('Estado al cierre del bloque',ev.estado)}
+          ${campo('EVA',ev.eva+'/10')}
+          ${campo('Técnicas en la sesión',ev.tecnicas)}
+          ${campo('Respuesta del paciente',ev.respuesta)}
+        </div>
+        ${campo('Observaciones / ajustes',ev.obs)}
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  document.getElementById('ver-contenido').innerHTML = html;
+  showTab('ver');
+};
+
+function campo(label, val) {
+  if (!val || val === 'undefined' || val === 'null') return `<div class="field"><label>${label}</label><div style="font-size:13px;color:var(--text3);padding:6px 0">—</div></div>`;
+  return `<div class="field"><label>${label}</label><div style="font-size:13px;padding:6px 0;line-height:1.5">${val}</div></div>`;
+}
+
+// ── EDITAR ──
+window.editarFichaActual = function() {
+  const f = window._fichaActual;
+  if (!f) return;
+  editingId = f.id;
+  document.getElementById('form-titulo').textContent = 'Editar ficha';
+  limpiarFormulario();
+
+  // Rellenar campos
+  setVal('f-nombre', f.nombre); setVal('f-fnac', f.fnac); setVal('f-edad', f.edad);
+  setVal('f-sexo', f.sexo); setVal('f-tel', f.tel); setVal('f-os', f.os);
+  setVal('f-medico', f.medico); setVal('f-ocup', f.ocup);
+  setVal('f-antec', f.antec); setVal('f-medic', f.medic); setVal('f-alergia', f.alergia);
+  setVal('f-dx-med', f.dxMed); setVal('f-dx-kine', f.dxKine); setVal('f-region', f.region);
+  setVal('f-eva', f.eva); document.getElementById('f-eva-val').textContent = f.eva || 5;
+  setVal('f-objetivos', f.objetivos); setVal('f-cant-ses', f.cantSes);
+  setVal('f-dom', f.dom); setVal('f-obs-trat', f.obsTrat);
+
+  if (f.actividad) { const r = document.querySelector(`input[name="f-act"][value="${f.actividad}"]`); if(r) r.checked=true; }
+  if (f.evolucion) { const r = document.querySelector(`input[name="f-evol"][value="${f.evolucion}"]`); if(r) r.checked=true; }
+  if (f.frecuencia) { const r = document.querySelector(`input[name="f-frec"][value="${f.frecuencia}"]`); if(r) r.checked=true; }
+  if (Array.isArray(f.patologias)) f.patologias.forEach(v => { const c = document.querySelector(`input[name="f-pat"][value="${v}"]`); if(c) c.checked=true; });
+  if (Array.isArray(f.tecnicas)) f.tecnicas.forEach(v => { const c = document.querySelector(`input[name="f-tec"][value="${v}"]`); if(c) c.checked=true; });
+
+  document.getElementById('form-kine-name').textContent = f.kineNombre || currentUser.nombre;
+  document.getElementById('form-kine-mat').textContent = (f.kineMat || currentUser.mat) + ' — ' + (f.kineEsp || currentUser.esp);
+  const ini = (f.kineNombre || currentUser.nombre).trim().split(/\s+/).map(p => p[0]).join('').substring(0, 2).toUpperCase();
+  document.getElementById('form-kine-avatar').textContent = ini;
+
+  // Evoluciones
+  evolCount = 0;
+  document.getElementById('evoluciones-form').innerHTML = '';
+  if (f.evoluciones && f.evoluciones.length) {
+    f.evoluciones.forEach(ev => {
+      agregarEvolucion();
+      const n = evolCount;
+      setEvolVal(n, 'estado', ev.estado);
+      setEvolVal(n, 'eva', ev.eva);
+      document.getElementById(`ev-eva-val-${n}`).textContent = ev.eva || 5;
+      setEvolVal(n, 'tecnicas', ev.tecnicas);
+      setEvolVal(n, 'obs', ev.obs);
+      if (ev.fecha) document.getElementById(`ev-fecha-${n}`).value = ev.fecha;
+      if (ev.respuesta) { const r = document.querySelector(`input[name="ev-resp-${n}"][value="${ev.respuesta}"]`); if(r) r.checked=true; }
+    });
+  } else { agregarEvolucion(); }
+
+  document.querySelectorAll('.tab')[1].classList.add('active');
+  document.querySelectorAll('.tab')[0].classList.remove('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-nueva').classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+
+function setVal(id, val) { const el = document.getElementById(id); if(el && val !== undefined && val !== null) el.value = val; }
+function setEvolVal(n, field, val) { const el = document.getElementById(`ev-${field}-${n}`); if(el && val !== undefined && val !== null) el.value = val; }
+
+// ── GUARDAR ──
+window.guardarFicha = async function() {
+  const nombre = document.getElementById('f-nombre').value.trim();
+  if (!nombre) { showToast('Ingresá el nombre del paciente', 'error'); return; }
+
+  const getChecked = (name) => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(x => x.value);
+  const getRadio = (name) => { const r = document.querySelector(`input[name="${name}"]:checked`); return r ? r.value : ''; };
+
+  const evols = [];
+  for (let i = 1; i <= evolCount; i++) {
+    const el = document.getElementById('evol-form-' + i);
+    if (!el) continue;
+    evols.push({
+      fecha: document.getElementById(`ev-fecha-${i}`)?.value || '',
+      estado: document.getElementById(`ev-estado-${i}`)?.value || '',
+      eva: document.getElementById(`ev-eva-${i}`)?.value || '5',
+      tecnicas: document.getElementById(`ev-tecnicas-${i}`)?.value || '',
+      respuesta: getRadio(`ev-resp-${i}`),
+      obs: document.getElementById(`ev-obs-${i}`)?.value || '',
+    });
+  }
+
+  const data = {
+    kineNombre: currentUser.nombre,
+    kineMat: currentUser.mat,
+    kineEsp: currentUser.esp,
+    nombre, fnac: document.getElementById('f-fnac').value,
+    edad: document.getElementById('f-edad').value,
+    sexo: document.getElementById('f-sexo').value,
+    tel: document.getElementById('f-tel').value,
+    os: document.getElementById('f-os').value,
+    medico: document.getElementById('f-medico').value,
+    ocup: document.getElementById('f-ocup').value,
+    antec: document.getElementById('f-antec').value,
+    medic: document.getElementById('f-medic').value,
+    actividad: getRadio('f-act'),
+    patologias: getChecked('f-pat'),
+    alergia: document.getElementById('f-alergia').value,
+    dxMed: document.getElementById('f-dx-med').value,
+    dxKine: document.getElementById('f-dx-kine').value,
+    region: document.getElementById('f-region').value,
+    evolucion: getRadio('f-evol'),
+    eva: document.getElementById('f-eva').value,
+    objetivos: document.getElementById('f-objetivos').value,
+    tecnicas: getChecked('f-tec'),
+    frecuencia: getRadio('f-frec'),
+    cantSes: document.getElementById('f-cant-ses').value,
+    dom: document.getElementById('f-dom').value,
+    obsTrat: document.getElementById('f-obs-trat').value,
+    evoluciones: evols,
+    fechaCreacion: editingId ? (fichas.find(f=>f.id===editingId)?.fechaCreacion || Date.now()) : Date.now(),
+    fechaModificacion: Date.now(),
+  };
+
+  try {
+    if (editingId) {
+      await updateDoc(doc(db, 'fichas', editingId), data);
+      showToast('Ficha actualizada correctamente', 'success');
+    } else {
+      await addDoc(collection(db, 'fichas'), data);
+      showToast('Ficha guardada correctamente', 'success');
+    }
+    editingId = null;
+    await cargarFichas();
+    showTab('pacientes');
+  } catch(e) {
+    showToast('Error al guardar. Verificá la conexión.', 'error');
+  }
+};
+
+// ── EVOLUCIONES ──
+window.agregarEvolucion = function() {
+  evolCount++;
+  const n = evolCount;
+  const d = (n-1)*10+1, h = n*10;
+  const today = new Date().toISOString().split('T')[0];
+  const cont = document.getElementById('evoluciones-form');
+  const div = document.createElement('div');
+  div.className = 'evol-card'; div.id = 'evol-form-' + n;
+  div.innerHTML = `
+    <div class="evol-header">
+      <span class="evol-num">Control sesiones ${d}–${h}</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="date" class="evol-date" id="ev-fecha-${n}" value="${today}">
+        <button class="btn-remove" onclick="document.getElementById('evol-form-${n}').remove()">Eliminar</button>
+      </div>
+    </div>
+    <div class="grid-2 mb-12">
+      <div class="field"><label>Estado al cierre del bloque</label>
+        <textarea id="ev-estado-${n}" placeholder="Evolución general en las últimas 10 sesiones..."></textarea>
+      </div>
+      <div class="field"><label>Intensidad del dolor (EVA)</label>
+        <div class="dolor-row">
+          <span class="dolor-label">0</span>
+          <input type="range" class="dolor-bar" id="ev-eva-${n}" min="0" max="10" value="5"
+            oninput="document.getElementById('ev-eva-val-${n}').textContent=this.value">
+          <span class="dolor-label">10</span>
+          <span class="dolor-val" id="ev-eva-val-${n}">5</span>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2 mb-12">
+      <div class="field"><label>Técnicas aplicadas</label>
+        <input type="text" id="ev-tecnicas-${n}" placeholder="Ej: electroterapia, masoterapia...">
+      </div>
+      <div class="field"><label>Respuesta del paciente</label>
+        <div class="radio-group">
+          <label class="radio-opt"><input type="radio" name="ev-resp-${n}" value="Muy buena"> Muy buena</label>
+          <label class="radio-opt"><input type="radio" name="ev-resp-${n}" value="Buena"> Buena</label>
+          <label class="radio-opt"><input type="radio" name="ev-resp-${n}" value="Regular"> Regular</label>
+          <label class="radio-opt"><input type="radio" name="ev-resp-${n}" value="Sin respuesta"> Sin respuesta</label>
+        </div>
+      </div>
+    </div>
+    <div class="field"><label>Observaciones / ajustes al plan de tratamiento</label>
+      <textarea id="ev-obs-${n}" placeholder="Progresiones, cambios en el plan, objetivos cumplidos..."></textarea>
+    </div>`;
+  cont.appendChild(div);
+  div.scrollIntoView({behavior:'smooth', block:'start'});
+};
+
+window.cancelarFicha = function() {
+  editingId = null;
+  showTab('pacientes');
+};
+
+function limpiarFormulario() {
+  document.querySelectorAll('#panel-nueva input[type=text], #panel-nueva input[type=date], #panel-nueva input[type=number], #panel-nueva textarea').forEach(e => e.value = '');
+  document.querySelectorAll('#panel-nueva input[type=checkbox], #panel-nueva input[type=radio]').forEach(e => e.checked = false);
+  document.querySelectorAll('#panel-nueva input[type=range]').forEach(e => e.value = 5);
+  document.getElementById('f-eva-val').textContent = '5';
+  document.querySelectorAll('#panel-nueva select').forEach(e => e.selectedIndex = 0);
+}
+
+// ── TOAST ──
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+window.doLogin = window.doLogin;
+</script>
+</body>
+</html>
